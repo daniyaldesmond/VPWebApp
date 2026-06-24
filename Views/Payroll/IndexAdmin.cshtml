@@ -1,0 +1,230 @@
+@model IEnumerable<EmployeeManagement.Models.Payroll>
+@{
+    ViewData["Title"] = "Run Payroll";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">Run Payroll</h3>
+        <p class="text-muted small mb-0">Generate monthly employee payroll sheets, adjust variables, and record payouts</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Generation Card Panel -->
+    <div class="col-lg-4">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-slate-700 mb-0">Generate Monthly Sheet</h5>
+            </div>
+            <div class="card-body p-4">
+                <form id="generatePayrollForm" action="/Payroll/Generate" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size: 0.9rem;">Month</label>
+                        <select name="month" class="form-select rounded-3" required id="payrollMonthSelect">
+                            @for (int m = 1; m <= 12; m++)
+                            {
+                                var isSel = m == DateTime.Today.Month ? "selected" : null;
+                                if (isSel != null)
+                                {
+                                    <option value="@m" selected>@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                                }
+                                else
+                                {
+                                    <option value="@m">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" style="font-size: 0.9rem;">Year</label>
+                        <select name="year" class="form-select rounded-3" required id="payrollYearSelect">
+                            @for (int y = DateTime.Today.Year - 1; y <= DateTime.Today.Year + 1; y++)
+                            {
+                                var isSel = y == DateTime.Today.Year ? "selected" : null;
+                                if (isSel != null)
+                                {
+                                    <option value="@y" selected>@y</option>
+                                }
+                                else
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2.5 fw-semibold border-0" style="border-radius: 10px; background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="btnRunPayroll">
+                        <i class="fa-solid fa-play me-1"></i> Generate Payroll
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Incomplete Runs Summary -->
+    <div class="col-lg-8">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-slate-700 mb-0">Payroll History Directory</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="payrollRunsTable">
+                        <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                            <tr>
+                                <th class="ps-4">Period</th>
+                                <th>Employee</th>
+                                <th>Net Salary</th>
+                                <th>Status</th>
+                                <th class="pe-4 text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pay in Model)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-slate-700">
+                                        @System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(pay.Month) @pay.Year
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-slate-700">@pay.Employee?.FullName</div>
+                                        <span class="text-muted small">@pay.Employee?.Designation</span>
+                                    </td>
+                                    <td class="fw-bold text-primary">$@pay.NetSalary.ToString("N2")</td>
+                                    <td>
+                                        @if (pay.Status == "Paid")
+                                        {
+                                            <span class="badge rounded-pill bg-success bg-opacity-15 text-success px-2.5 py-1.5 fw-semibold">Paid</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning px-2.5 py-1.5 fw-semibold">Pending</span>
+                                        }
+                                    </td>
+                                    <td class="pe-4 text-end">
+                                        @if (pay.Status == "Pending")
+                                        {
+                                            <button class="btn btn-sm btn-success rounded-pill px-3 me-1 border-0" onclick="processPayout(@pay.Id)" id="btnPay-@pay.Id">
+                                                <i class="fa-solid fa-dollar-sign me-1"></i> Pay
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-primary rounded-circle me-1" onclick="openPayrollModal(@pay.Id)" title="Adjust" id="btnEditPay-@pay.Id">
+                                                <i class="fa-solid fa-sliders"></i>
+                                            </button>
+                                        }
+                                        <a href="/Payroll/DownloadPayslip/@pay.Id" class="btn btn-sm btn-outline-secondary rounded-circle" title="Download PDF" id="btnPdf-@pay.Id">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AJAX Modal Container -->
+<div class="modal fade" id="payrollModal" tabindex="-1" aria-labelledby="payrollModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" id="payrollModalContent" style="border-radius: 20px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
+            <!-- Content loaded via AJAX -->
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function () {
+            $('#payrollRunsTable').DataTable({
+                "pageLength": 10,
+                "ordering": true,
+                "info": true,
+                "lengthChange": false,
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search payroll sheet..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-4').css('width', '220px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+
+            // Generation form AJAX handler
+            $('#generatePayrollForm').submit(function (e) {
+                e.preventDefault();
+                var btn = $('#btnRunPayroll');
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Generating...');
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function (res) {
+                        if (res.success) {
+                            toastr.success(res.message);
+                            setTimeout(function () {
+                                location.reload();
+                            }, 1200);
+                        } else {
+                            btn.prop('disabled', false).html('<i class="fa-solid fa-play me-1"></i> Generate Payroll');
+                            toastr.error(res.message);
+                        }
+                    },
+                    error: function () {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-play me-1"></i> Generate Payroll');
+                        toastr.error("An error occurred running payroll generator.");
+                    }
+                });
+            });
+        });
+
+        function openPayrollModal(id) {
+            $.get('/Payroll/GetCreateOrEditModal/' + id, function (data) {
+                $('#payrollModalContent').html(data);
+                $.validator.unobtrusive.parse("#payrollForm");
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('payrollModal')).show();
+            });
+        }
+
+        function processPayout(id) {
+            Swal.fire({
+                title: 'Release Salary Payout?',
+                text: 'Confirm that payment has been disbursed. This changes status to Paid.',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Disburse Payout'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '/Payroll/Pay/' + id,
+                        type: 'POST',
+                        headers: {
+                            "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        success: function (res) {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                setTimeout(function () {
+                                    location.reload();
+                                }, 1000);
+                            } else {
+                                toastr.error(res.message);
+                            }
+                        },
+                        error: function () {
+                            toastr.error("An error occurred releasing payout.");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

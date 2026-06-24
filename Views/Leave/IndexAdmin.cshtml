@@ -1,0 +1,152 @@
+@model IEnumerable<EmployeeManagement.Models.LeaveRequest>
+@{
+    ViewData["Title"] = "Leave Request Approvals";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">Leave Approvals</h3>
+        <p class="text-muted small mb-0">Approve or reject employee leave requests and review balances</p>
+    </div>
+</div>
+
+<div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="leavesApprovalTable">
+                <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                    <tr>
+                        <th class="ps-4">Employee</th>
+                        <th>Type</th>
+                        <th>Duration</th>
+                        <th>Reason</th>
+                        <th>Status</th>
+                        <th class="pe-4 text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var req in Model)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center">
+                                    @if (!string.IsNullOrEmpty(req.Employee?.ProfilePic))
+                                    {
+                                        <img src="/uploads/@req.Employee.ProfilePic" class="rounded-circle me-3" style="width: 38px; height: 38px; object-fit: cover;" alt="Profile" />
+                                    }
+                                    else
+                                    {
+                                        <div class="avatar-placeholder rounded-circle bg-secondary bg-opacity-10 text-secondary d-flex align-items-center justify-content-center fw-bold me-3" style="width: 38px; height: 38px;">
+                                            @req.Employee?.FirstName[0]@req.Employee?.LastName[0]
+                                        </div>
+                                    }
+                                    <div>
+                                        <div class="fw-semibold text-slate-700">@req.Employee?.FullName</div>
+                                        <span class="text-muted small">@req.Employee?.Designation &bull; @(req.Employee?.Department?.Name ?? "Unassigned")</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge rounded-pill bg-info bg-opacity-10 text-info px-2.5 py-1.5 fw-semibold">@req.Type</span>
+                            </td>
+                            <td>
+                                <div class="fw-medium text-slate-700">@req.StartDate.ToString("yyyy-MM-dd") to @req.EndDate.ToString("yyyy-MM-dd")</div>
+                                <span class="text-muted small">@(((req.EndDate.Date - req.StartDate.Date).Days + 1)) days</span>
+                            </td>
+                            <td style="max-width: 200px;" class="text-truncate text-muted">@req.Reason</td>
+                            <td>
+                                @if (req.Status == "Pending")
+                                {
+                                    <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning px-3 py-1.5">Pending</span>
+                                }
+                                else if (req.Status == "Approved")
+                                {
+                                    <span class="badge rounded-pill bg-success bg-opacity-15 text-success px-3 py-1.5">Approved</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger px-3 py-1.5">Rejected</span>
+                                }
+                            </td>
+                            <td class="pe-4 text-end">
+                                @if (req.Status == "Pending")
+                                {
+                                    <button class="btn btn-sm btn-success rounded-pill px-3 me-1 border-0" onclick="processRequest(@req.Id, 'Approve')" id="btnApprove-@req.Id">
+                                        <i class="fa-solid fa-check me-1"></i> Approve
+                                    </button>
+                                    <button class="btn btn-sm btn-danger rounded-pill px-3 border-0" onclick="processRequest(@req.Id, 'Reject')" id="btnReject-@req.Id">
+                                        <i class="fa-solid fa-xmark me-1"></i> Reject
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small italic">Processed by @(req.ApprovedBy?.FirstName ?? "System")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#leavesApprovalTable').DataTable({
+                "pageLength": 10,
+                "ordering": true,
+                "info": true,
+                "lengthChange": false,
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search requests..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-4').css('width', '250px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+        });
+
+        function processRequest(id, action) {
+            var url = '/Leave/' + action + '/' + id;
+            var actionTitle = action === 'Approve' ? 'Approve request?' : 'Reject request?';
+            var confirmBtnColor = action === 'Approve' ? '#10b981' : '#ef4444';
+            
+            Swal.fire({
+                title: actionTitle,
+                text: `Are you sure you want to ${action.toLowerCase()} this leave request?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: confirmBtnColor,
+                cancelButtonColor: '#64748b',
+                confirmButtonText: `Yes, ${action}!`
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: url,
+                        type: 'POST',
+                        headers: {
+                            "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                        },
+                        success: function (res) {
+                            if (res.success) {
+                                toastr.success(res.message);
+                                setTimeout(function () {
+                                    location.reload();
+                                }, 1000);
+                            } else {
+                                toastr.error(res.message);
+                            }
+                        },
+                        error: function () {
+                            toastr.error("An error occurred processing request.");
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

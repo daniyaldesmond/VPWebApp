@@ -1,0 +1,95 @@
+@model IEnumerable<EmployeeManagement.Models.Payroll>
+@{
+    ViewData["Title"] = "My Payslips";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">My Payslips History</h3>
+        <p class="text-muted small mb-0">Access and download your official company payslips and salary history</p>
+    </div>
+</div>
+
+<div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="empPayslipsTable">
+                <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                    <tr>
+                        <th class="ps-4">Period</th>
+                        <th>Basic Salary</th>
+                        <th>Allowances</th>
+                        <th>Deductions</th>
+                        <th>Net Salary</th>
+                        <th>Payment Date</th>
+                        <th>Status</th>
+                        <th class="pe-4 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var pay in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-slate-700">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(pay.Month) @pay.Year</div>
+                                    <span class="text-muted small">EMS-PAY-@pay.Id.ToString("D4")</span>
+                                </td>
+                                <td>$@pay.BasicSalary.ToString("N2")</td>
+                                <td class="text-success">+$@pay.Allowances.ToString("N2")</td>
+                                <td class="text-danger">-$@pay.Deductions.ToString("N2")</td>
+                                <td class="fw-bold text-primary">$@pay.NetSalary.ToString("N2")</td>
+                                <td>
+                                    @(pay.PaymentDate.HasValue ? pay.PaymentDate.Value.ToString("yyyy-MM-dd") : "N/A")
+                                </td>
+                                <td>
+                                    @if (pay.Status == "Paid")
+                                    {
+                                        <span class="badge rounded-pill bg-success bg-opacity-15 text-success px-2.5 py-1.5 fw-semibold">Paid</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning px-2.5 py-1.5 fw-semibold">Pending</span>
+                                    }
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <a href="/Payroll/DownloadPayslip/@pay.Id" class="btn btn-sm btn-outline-primary px-3 rounded-pill" id="downloadPdfBtn-@pay.Id">
+                                        <i class="fa-solid fa-download me-1"></i> Download PDF
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">No payslip records found.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#empPayslipsTable').DataTable({
+                "pageLength": 10,
+                "ordering": true,
+                "info": true,
+                "lengthChange": false,
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search payslips..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-4').css('width', '250px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+        });
+    </script>
+}

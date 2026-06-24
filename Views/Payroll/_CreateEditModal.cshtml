@@ -1,0 +1,91 @@
+@model EmployeeManagement.Models.Payroll
+
+<div class="modal-header border-0 pb-0 pt-4 px-4">
+    <h5 class="modal-title fw-bold text-slate-700" id="payrollModalLabel">Adjust Salary Variables</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<form asp-action="Save" method="post" id="payrollForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="modal-body px-4 py-3">
+        <div class="mb-3">
+            <label class="form-label text-muted small d-block mb-1">Employee Profile</label>
+            <span class="fw-bold text-slate-800">@Model.Employee?.FullName</span>
+            <div class="small text-muted">@Model.Employee?.Designation &bull; @(Model.Employee?.Department?.Name ?? "Unassigned")</div>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label text-muted small d-block mb-1">Payroll Month</label>
+            <span class="fw-semibold text-slate-700">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(Model.Month) @Model.Year</span>
+        </div>
+
+        <hr class="my-3 border-light" />
+
+        <div class="mb-3">
+            <label class="form-label text-muted small d-block mb-1">Basic Salary (Calculated)</label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input class="form-control" value="@Model.BasicSalary.ToString("N2")" readonly style="background-color: #f8fafc;" />
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="Allowances" class="form-label fw-semibold" style="font-size: 0.9rem;">Allowances</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-success bg-opacity-10 text-success">$</span>
+                    <input asp-for="Allowances" type="number" step="0.01" class="form-control" required id="allowancesInput" />
+                </div>
+                <span asp-validation-for="Allowances" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="Deductions" class="form-label fw-semibold" style="font-size: 0.9rem;">Deductions</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-danger bg-opacity-10 text-danger">$</span>
+                    <input asp-for="Deductions" type="number" step="0.01" class="form-control" required id="deductionsInput" />
+                </div>
+                <span asp-validation-for="Deductions" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-light px-4 rounded-pill fw-semibold" data-bs-dismiss="modal" id="closePayrollModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary px-4 rounded-pill fw-semibold border-0" style="background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="savePayrollModalBtn">Save Adjustments</button>
+    </div>
+</form>
+
+<script>
+    $('#payrollForm').submit(function (e) {
+        e.preventDefault();
+        if (!$(this).valid()) return;
+
+        var btn = $('#savePayrollModalBtn');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving...');
+
+        $.ajax({
+            url: $(this).attr('action'),
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function (res) {
+                if (res.success) {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('payrollModal')).hide();
+                    toastr.success(res.message);
+                    setTimeout(function () {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    btn.prop('disabled', false).html('Save Adjustments');
+                    toastr.error(res.message);
+                }
+            },
+            error: function () {
+                btn.prop('disabled', false).html('Save Adjustments');
+                toastr.error("An error occurred while saving payroll adjustments.");
+            }
+        });
+    });
+</script>

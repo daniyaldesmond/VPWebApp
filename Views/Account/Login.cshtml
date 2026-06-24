@@ -1,0 +1,221 @@
+@model EmployeeManagement.Models.LoginViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - EMS Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            filter: blur(80px);
+            z-index: 0;
+            opacity: 0.15;
+        }
+        .circle-1 {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 10%;
+        }
+        .circle-2 {
+            width: 400px;
+            height: 400px;
+            bottom: 10%;
+            right: 10%;
+            background: linear-gradient(45deg, #ec4899, #8b5cf6);
+        }
+        .login-container {
+            z-index: 1;
+            width: 100%;
+            max-width: 450px;
+            padding: 20px;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            padding: 40px;
+            color: #f8fafc;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .glass-card:hover {
+            box-shadow: 0 12px 40px 0 rgba(139, 92, 246, 0.15);
+        }
+        .brand-logo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        .brand-subtitle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+        .input-group {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-group:focus-within {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+        }
+        .input-group-text {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            padding-left: 15px;
+        }
+        .form-control {
+            background: transparent;
+            border: none;
+            color: #f8fafc;
+            padding: 12px 15px;
+            font-size: 0.95rem;
+        }
+        .form-control:focus {
+            background: transparent;
+            box-shadow: none;
+            color: #f8fafc;
+        }
+        .form-control::placeholder {
+            color: #475569;
+        }
+        .btn-submit {
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+            background: linear-gradient(90deg, #2563eb 0%, #7c3aed 100%);
+        }
+        .form-check-input {
+            background-color: rgba(15, 23, 42, 0.6);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .form-check-input:checked {
+            background-color: #8b5cf6;
+            border-color: #8b5cf6;
+        }
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: color 0.2s;
+            font-weight: 500;
+        }
+        a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+        .text-danger {
+            font-size: 0.85rem;
+            color: #fca5a5 !important;
+        }
+        .validation-summary-errors {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 20px;
+            color: #fca5a5;
+            font-size: 0.9rem;
+        }
+        .validation-summary-errors ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+            list-style-type: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+
+    <div class="login-container">
+        <div class="glass-card animate-fade-in">
+            <h1 class="brand-logo"><i class="fa-solid fa-users-gear me-2"></i>EMS PORTAL</h1>
+            <p class="brand-subtitle">Employee Management System Portal</p>
+
+            <form asp-action="Login" method="post" id="loginForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label">Email Address</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                        <input asp-for="Email" class="form-control" placeholder="name@company.com" autocomplete="username" required id="emailInput" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger mt-1 d-block"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label">Password</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                        <input asp-for="Password" type="password" class="form-control" placeholder="••••••••" autocomplete="current-password" required id="passwordInput" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger mt-1 d-block"></span>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" id="rememberMeInput" />
+                        <label asp-for="RememberMe" class="form-check-label" style="font-size: 0.85rem; color: #cbd5e1;" for="rememberMeInput">Remember me</label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-submit text-white mb-3" id="loginSubmitBtn">Sign In</button>
+
+                <div class="text-center" style="font-size: 0.85rem; color: #94a3b8;">
+                    Don't have an account? <a asp-action="Register" id="registerLink">Register here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+</body>
+</html>

@@ -1,0 +1,74 @@
+@model EmployeeManagement.Models.Department
+
+<div class="modal-header border-0 pb-0 pt-4 px-4">
+    <h5 class="modal-title fw-bold text-slate-700" id="deptModalLabel">@(Model.Id == 0 ? "Add Department" : "Edit Department")</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<form asp-action="Save" method="post" id="deptForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="modal-body px-4 py-3">
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label fw-semibold" style="font-size: 0.9rem;">Department Name</label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. Technology" style="border-radius: 10px;" required id="deptNameInput" />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label fw-semibold" style="font-size: 0.9rem;">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe department function..." style="border-radius: 10px;" id="deptDescriptionInput"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ManagerId" class="form-label fw-semibold" style="font-size: 0.9rem;">Department Manager</label>
+            <select asp-for="ManagerId" class="form-select" style="border-radius: 10px;" id="deptManagerInput">
+                <option value="">-- Select Manager --</option>
+                @foreach (var emp in ViewBag.Employees as IEnumerable<Employee>)
+                {
+                    <option value="@emp.Id">@emp.FullName (@emp.Designation)</option>
+                }
+            </select>
+            <span asp-validation-for="ManagerId" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="modal-footer border-0 px-4 pb-4 pt-0">
+        <button type="button" class="btn btn-light px-4 rounded-pill fw-semibold" data-bs-dismiss="modal" id="closeDeptModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary px-4 rounded-pill fw-semibold border-0" style="background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="saveDeptModalBtn">Save Changes</button>
+    </div>
+</form>
+
+<script>
+    $('#deptForm').submit(function (e) {
+        e.preventDefault();
+        if (!$(this).valid()) return;
+
+        var btn = $('#saveDeptModalBtn');
+        btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Saving...');
+
+        $.ajax({
+            url: $(this).attr('action'),
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function (res) {
+                if (res.success) {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById('deptModal')).hide();
+                    toastr.success(res.message);
+                    setTimeout(function () {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    btn.prop('disabled', false).html('Save Changes');
+                    toastr.error(res.message);
+                }
+            },
+            error: function () {
+                btn.prop('disabled', false).html('Save Changes');
+                toastr.error("An error occurred while saving the department.");
+            }
+        });
+    });
+</script>

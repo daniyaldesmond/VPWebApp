@@ -1,0 +1,153 @@
+@model IEnumerable<EmployeeManagement.Models.Attendance>
+@{
+    ViewData["Title"] = "Attendance Range Report";
+    var start = (DateTime)ViewBag.Start;
+    var end = (DateTime)ViewBag.End;
+}
+
+<div class="mb-4">
+    <a href="/Attendance/Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backToLogBtn">
+        <i class="fa-solid fa-arrow-left me-1"></i> Back to Logs
+    </a>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">Attendance Range Report</h3>
+        <p class="text-muted small mb-0">Review timesheets and status allocations for a custom date window</p>
+    </div>
+</div>
+
+<!-- Date Pickers Filter Panel -->
+<div class="card card-premium shadow-sm border-0 mb-4" style="border-radius: 16px;">
+    <div class="card-body p-4">
+        <form asp-action="Report" method="get" class="row align-items-end g-3" id="reportRangeForm">
+            <div class="col-md-4">
+                <label class="form-label text-muted small fw-semibold text-uppercase mb-1" style="font-size: 0.75rem;">Start Date</label>
+                <input type="date" name="start" value="@start.ToString("yyyy-MM-dd")" class="form-control rounded-pill" required id="startDateInput" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small fw-semibold text-uppercase mb-1" style="font-size: 0.75rem;">End Date</label>
+                <input type="date" name="end" value="@end.ToString("yyyy-MM-dd")" class="form-control rounded-pill" required id="endDateInput" />
+            </div>
+            <div class="col-md-4 d-grid">
+                <button type="submit" class="btn btn-primary rounded-pill py-2 fw-semibold border-0" style="background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="generateReportBtn">
+                    <i class="fa-solid fa-sync me-1"></i> Generate Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Report Table Card -->
+<div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="reportTable">
+                <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                    <tr>
+                        <th class="ps-4">Date</th>
+                        <th>Employee</th>
+                        <th>Department</th>
+                        <th>Check-In</th>
+                        <th>Check-Out</th>
+                        <th>Work Hours</th>
+                        <th class="pe-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var log in Model)
+                        {
+                            var hoursStr = "--:--";
+                            if (log.CheckIn.HasValue && log.CheckOut.HasValue)
+                            {
+                                var diff = log.CheckOut.Value - log.CheckIn.Value;
+                                hoursStr = $"{diff.Hours:D2}h {diff.Minutes:D2}m";
+                            }
+                            
+                            <tr>
+                                <td class="ps-4 fw-semibold text-slate-700">@log.Date.ToString("yyyy-MM-dd")</td>
+                                <td>
+                                    <div class="fw-semibold text-slate-700">@log.Employee?.FullName</div>
+                                    <span class="text-muted small">EMS-@log.EmployeeId.ToString("D4")</span>
+                                </td>
+                                <td>@(log.Employee?.Department?.Name ?? "Unassigned")</td>
+                                <td>@(log.CheckIn?.ToString("hh:mm tt") ?? "--:--")</td>
+                                <td>@(log.CheckOut?.ToString("hh:mm tt") ?? "--:--")</td>
+                                <td class="fw-medium text-slate-600">@hoursStr</td>
+                                <td class="pe-4">
+                                    @if (log.Status == "Present")
+                                    {
+                                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">Present</span>
+                                    }
+                                    else if (log.Status == "Absent")
+                                    {
+                                        <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger">Absent</span>
+                                    }
+                                    else if (log.Status == "HalfDay")
+                                    {
+                                        <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning">HalfDay</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-info bg-opacity-10 text-info">Leave</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No attendance logs found in this date window.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- DataTables Buttons for exports -->
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#reportTable').DataTable({
+                "pageLength": 10,
+                "ordering": true,
+                "info": true,
+                "lengthChange": false,
+                "dom": '<"d-flex justify-content-between align-items-center p-3 border-bottom"<"d-flex"B><"d-flex"f>>t<"d-flex justify-content-between p-3 border-top"ip>',
+                "buttons": [
+                    {
+                        extend: 'excel',
+                        text: '<i class="fa-solid fa-file-excel me-1 text-success"></i> Excel Export',
+                        className: 'btn btn-sm btn-light border rounded-pill px-3',
+                        title: 'Attendance Report (@start.ToString("yyyyMMdd") - @end.ToString("yyyyMMdd"))'
+                    },
+                    {
+                        extend: 'print',
+                        text: '<i class="fa-solid fa-print me-1 text-primary"></i> Print',
+                        className: 'btn btn-sm btn-light border rounded-pill px-3 ms-2'
+                    }
+                ],
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search report logs..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-4').css('width', '250px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+        });
+    </script>
+}

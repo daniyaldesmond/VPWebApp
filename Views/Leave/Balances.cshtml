@@ -1,0 +1,185 @@
+@using EmployeeManagement.Models
+@using EmployeeManagement.Services
+@model IEnumerable<LeaveRequest>
+@{
+    ViewData["Title"] = "My Leaves & Balances";
+    var balances = ViewBag.Balances as IEnumerable<LeaveBalance>;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">Apply for Leave</h3>
+        <p class="text-muted small mb-0">Check your annual leave allowances and log request applications</p>
+    </div>
+</div>
+
+<!-- Leave Balance Summary Cards -->
+<div class="row g-4 mb-4">
+    @foreach (var balance in balances ?? new List<LeaveBalance>())
+    {
+        var percent = balance.Limit > 0 ? (double)balance.Used / balance.Limit * 100 : 0;
+        var color = balance.Type == "Sick" ? "info" : (balance.Type == "Casual" ? "warning" : "danger");
+        
+        <div class="col-md-4">
+            <div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0 text-slate-700">@balance.Type Leaves</h6>
+                        <span class="badge bg-@color bg-opacity-10 text-@color px-2.5 py-1">@balance.Remaining Days Left</span>
+                    </div>
+                    <h2 class="fw-bold text-slate-800 mb-2">@balance.Used <span class="text-muted fs-6 fw-normal">/ @balance.Limit used</span></h2>
+                    
+                    <div class="progress" style="height: 6px; border-radius: 3px;">
+                        <div class="progress-bar bg-@color" role="progressbar" style="width: @percent%" aria-valuenow="@balance.Used" aria-valuemin="0" aria-valuemax="@balance.Limit"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Apply Form -->
+    <div class="col-lg-5">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-slate-700 mb-0">New Leave Request</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Apply" method="post" id="applyLeaveForm">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size: 0.9rem;">Leave Type</label>
+                        <select name="type" class="form-select rounded-3" required id="leaveTypeInput">
+                            <option value="Sick">Sick Leave (10/yr)</option>
+                            <option value="Casual">Casual Leave (15/yr)</option>
+                            <option value="Annual">Annual Leave (20/yr)</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 0.9rem;">Start Date</label>
+                            <input type="date" name="startDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control rounded-3" required id="leaveStartDateInput" />
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label class="form-label fw-semibold" style="font-size: 0.9rem;">End Date</label>
+                            <input type="date" name="endDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control rounded-3" required id="leaveEndDateInput" />
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold" style="font-size: 0.9rem;">Reason for Leave</label>
+                        <textarea name="reason" class="form-control rounded-3" rows="4" placeholder="Brief explanation..." required id="leaveReasonInput"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary py-2.5 w-100 fw-semibold border-0" style="border-radius: 10px; background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="submitApplyLeaveBtn">
+                        Submit Application
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: My History -->
+    <div class="col-lg-7">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-slate-700 mb-0">My Applications Log</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="empLeavesTable">
+                        <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                            <tr>
+                                <th class="ps-4">Type</th>
+                                <th>Duration</th>
+                                <th>Reason</th>
+                                <th class="pe-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var leave in Model)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <span class="badge rounded-pill bg-info bg-opacity-10 text-info">@leave.Type</span>
+                                    </td>
+                                    <td>
+                                        <div class="fw-medium">@leave.StartDate.ToString("yyyy-MM-dd") to @leave.EndDate.ToString("yyyy-MM-dd")</div>
+                                        <span class="text-muted small">@(((leave.EndDate.Date - leave.StartDate.Date).Days + 1)) days</span>
+                                    </td>
+                                    <td style="max-width: 180px;" class="text-truncate text-muted">@leave.Reason</td>
+                                    <td class="pe-4">
+                                        @if (leave.Status == "Pending")
+                                        {
+                                            <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning px-2.5 py-1">Pending</span>
+                                        }
+                                        else if (leave.Status == "Approved")
+                                        {
+                                            <span class="badge rounded-pill bg-success bg-opacity-15 text-success px-2.5 py-1">Approved</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger px-2.5 py-1">Rejected</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#empLeavesTable').DataTable({
+                "pageLength": 5,
+                "ordering": false,
+                "info": false,
+                "lengthChange": false,
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search logs..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-3').css('width', '180px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+
+            $('#applyLeaveForm').submit(function (e) {
+                e.preventDefault();
+                
+                var btn = $('#submitApplyLeaveBtn');
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Submitting...');
+
+                $.ajax({
+                    url: $(this).attr('action'),
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    success: function (res) {
+                        if (res.success) {
+                            toastr.success(res.message);
+                            setTimeout(function () {
+                                location.reload();
+                            }, 1000);
+                        } else {
+                            btn.prop('disabled', false).html('Submit Application');
+                            toastr.error(res.message);
+                        }
+                    },
+                    error: function () {
+                        btn.prop('disabled', false).html('Submit Application');
+                        toastr.error("An error occurred submitting application.");
+                    }
+                });
+            });
+        });
+    </script>
+}

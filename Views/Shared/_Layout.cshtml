@@ -1,0 +1,387 @@
+@using Microsoft.AspNetCore.Identity
+@using EmployeeManagement.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Employee Management System</title>
+    <!-- Google Font: Outfit -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS CDNs -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --glass-bg: rgba(15, 23, 42, 0.95);
+            --border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar Styling */
+        #sidebar {
+            width: var(--sidebar-width);
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 100;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+            transition: all 0.3s;
+        }
+
+        .sidebar-brand {
+            padding: 24px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-menu {
+            padding: 20px 12px;
+            flex-grow: 1;
+            overflow-y: auto;
+            list-style: none;
+            margin: 0;
+        }
+
+        .menu-header {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            padding: 10px 16px 5px;
+            font-weight: 600;
+        }
+
+        .menu-item {
+            margin-bottom: 4px;
+        }
+
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            color: #94a3b8;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+        }
+
+        .menu-link i {
+            margin-right: 12px;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+        }
+
+        .menu-link:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #f8fafc;
+        }
+
+        .menu-link.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25);
+        }
+
+        .menu-link.active i {
+            color: white;
+        }
+
+        /* Top Navbar */
+        #content-wrapper {
+            margin-left: var(--sidebar-width);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        #top-navbar {
+            height: 70px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            position: sticky;
+            top: 0;
+            z-index: 90;
+        }
+
+        /* User Profile Dropdown */
+        .user-dropdown .dropdown-toggle {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+            color: #334155;
+            transition: all 0.2s;
+        }
+
+        .user-dropdown .dropdown-toggle:hover {
+            background: #f1f5f9;
+        }
+
+        .user-dropdown .dropdown-menu {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+        }
+
+        /* Main Container */
+        .main-content {
+            padding: 30px;
+            flex-grow: 1;
+        }
+
+        /* Footer */
+        footer {
+            background: white;
+            padding: 20px 30px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+
+        /* Premium UI Elements */
+        .card-premium {
+            background: white;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card-premium:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Responsive */
+        @@media (max-width: 991.98px) {
+            #sidebar {
+                left: -260px;
+            }
+            #sidebar.active {
+                left: 0;
+            }
+            #content-wrapper {
+                margin-left: 0;
+                width: 100%;
+            }
+            #sidebar-toggle {
+                display: block !important;
+            }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <!-- Sidebar Navigation -->
+        <nav id="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-users-gear me-2 text-primary"></i>
+                <span>EMS Portal</span>
+            </div>
+            
+            <ul class="sidebar-menu">
+                <li class="menu-item">
+                    <a href="/Dashboard/Index" class="menu-link" id="nav-dashboard">
+                        <i class="fa-solid fa-chart-pie"></i> Dashboard
+                    </a>
+                </li>
+
+                <!-- Admin Links -->
+                @if (User.IsInRole("Admin"))
+                {
+                    <li class="menu-header">Management</li>
+                    <li class="menu-item">
+                        <a href="/Employee/Index" class="menu-link" id="nav-employees">
+                            <i class="fa-solid fa-users"></i> Employees
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="/Department/Index" class="menu-link" id="nav-departments">
+                            <i class="fa-solid fa-sitemap"></i> Departments
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="/Leave/Index" class="menu-link" id="nav-leaves-mgt">
+                            <i class="fa-solid fa-calendar-day"></i> Leave Approvals
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="/Payroll/Index" class="menu-link" id="nav-payroll-mgt">
+                            <i class="fa-solid fa-wallet"></i> Run Payroll
+                        </a>
+                    </li>
+                }
+
+                <!-- Employee Specific Links -->
+                @if (User.IsInRole("Employee"))
+                {
+                    <li class="menu-header">My Space</li>
+                    <li class="menu-item">
+                        <a href="/Attendance/History" class="menu-link" id="nav-my-attendance">
+                            <i class="fa-solid fa-calendar-check"></i> My Attendance
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="/Leave/Balances" class="menu-link" id="nav-my-leaves">
+                            <i class="fa-solid fa-umbrella-beach"></i> Apply Leave
+                        </a>
+                    </li>
+                    <li class="menu-item">
+                        <a href="/Payroll/History" class="menu-link" id="nav-my-payroll">
+                            <i class="fa-solid fa-file-invoice-dollar"></i> My Payslips
+                        </a>
+                    </li>
+                }
+
+                <li class="menu-header">Account</li>
+                <li class="menu-item">
+                    <a href="/Attendance/Index" class="menu-link" id="nav-checkin">
+                        <i class="fa-solid fa-clock"></i> Daily Attendance
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div id="content-wrapper">
+            <!-- Top Navbar -->
+            <header id="top-navbar">
+                <button class="btn btn-outline-secondary d-lg-none" id="sidebar-toggle" style="display: none;">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                
+                <div class="d-none d-md-flex align-items-center">
+                    <h5 class="mb-0 text-slate-700 font-semibold">Welcome back, @UserManager.GetUserAsync(User).Result?.FullName</h5>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="dropdown user-dropdown">
+                        <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" id="profileDropdown">
+                            <i class="fa-solid fa-circle-user me-2 fs-5 text-primary"></i>
+                            <span>@User.Identity?.Name</span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <form asp-controller="Account" asp-action="Logout" method="post" id="logoutFormNavbar">
+                                    <button type="submit" class="dropdown-item text-danger d-flex align-items-center" id="logoutBtn">
+                                        <i class="fa-solid fa-sign-out-alt me-2"></i> Log Out
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main role="main" class="main-content">
+                @RenderBody()
+            </main>
+
+            <!-- Footer -->
+            <footer>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>&copy; 2026 - Corporate Employee Management System</span>
+                    <span class="d-none d-md-inline">Internal Operations Portal</span>
+                </div>
+            </footer>
+        </div>
+    }
+    else
+    {
+        <!-- Standard fallback for views without explicit layout config -->
+        <div class="container py-5">
+            @RenderBody()
+        </div>
+    }
+
+    <!-- Script CDNs -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+
+    <!-- Sidebar Active Script & Toggle -->
+    <script>
+        $(document).ready(function () {
+            // Highlight active sidebar navigation based on pathname
+            var path = window.location.pathname;
+            $('.menu-link').each(function () {
+                var href = $(this).attr('href');
+                if (path === href || path.startsWith(href + '/')) {
+                    $(this).addClass('active');
+                }
+            });
+
+            // Toggle sidebar responsive active state
+            $('#sidebar-toggle').click(function () {
+                $('#sidebar').toggleClass('active');
+            });
+
+            // Configure global Toastr options
+            toastr.options = {
+                "closeButton": true,
+                "progressBar": true,
+                "positionClass": "toast-top-right",
+                "timeOut": "4000"
+            };
+
+            // Global notifications checker
+            @if (TempData["Success"] != null)
+            {
+                <text>toastr.success('@TempData["Success"]');</text>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <text>toastr.error('@TempData["Error"]');</text>
+            }
+        });
+    </script>
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

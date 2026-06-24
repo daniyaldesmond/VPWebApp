@@ -1,0 +1,95 @@
+@model IEnumerable<LeaveRequest>
+@{
+    ViewData["Title"] = "My Leaves Directory";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold text-slate-700 mb-0">My Leave Applications</h3>
+        <p class="text-muted small mb-0">Track the status of your submitted leave request history</p>
+    </div>
+    <a href="/Leave/Balances" class="btn btn-primary d-flex align-items-center gap-2 rounded-pill px-4" id="requestAllowanceBtn">
+        <i class="fa-solid fa-umbrella-beach"></i> Check Allowances & Apply
+    </a>
+</div>
+
+<div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="myLeavesHistoryTable">
+                <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                    <tr>
+                        <th class="ps-4">Leave Type</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Requested Days</th>
+                        <th>Reason Description</th>
+                        <th>Status</th>
+                        <th class="pe-4 text-end">Handled By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var leave in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <span class="badge rounded-pill bg-info bg-opacity-10 text-info px-2.5 py-1.5 fw-semibold">@leave.Type</span>
+                                </td>
+                                <td>@leave.StartDate.ToString("yyyy-MM-dd")</td>
+                                <td>@leave.EndDate.ToString("yyyy-MM-dd")</td>
+                                <td class="fw-semibold text-slate-700">@(((leave.EndDate.Date - leave.StartDate.Date).Days + 1)) days</td>
+                                <td style="max-width: 250px;" class="text-truncate text-muted">@leave.Reason</td>
+                                <td>
+                                    @if (leave.Status == "Pending")
+                                    {
+                                        <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning px-2.5 py-1">Pending</span>
+                                    }
+                                    else if (leave.Status == "Approved")
+                                    {
+                                        <span class="badge rounded-pill bg-success bg-opacity-15 text-success px-2.5 py-1">Approved</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger px-2.5 py-1">Rejected</span>
+                                    }
+                                </td>
+                                <td class="pe-4 text-end text-slate-500 small">
+                                    @(leave.ApprovedBy?.FullName ?? (leave.Status == "Pending" ? "Awaiting Review" : "Administrator"))
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">You have not submitted any leave applications yet.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#myLeavesHistoryTable').DataTable({
+                "pageLength": 10,
+                "ordering": true,
+                "info": true,
+                "lengthChange": false,
+                "language": {
+                    "search": "",
+                    "searchPlaceholder": "Search my leaves..."
+                },
+                "drawCallback": function() {
+                    $('.dataTables_filter input').addClass('form-control rounded-pill px-4').css('width', '250px');
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+        });
+    </script>
+}

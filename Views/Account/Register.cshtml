@@ -1,0 +1,231 @@
+@model EmployeeManagement.Models.RegisterViewModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register - EMS Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #311042 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            filter: blur(80px);
+            z-index: 0;
+            opacity: 0.15;
+        }
+        .circle-1 {
+            width: 350px;
+            height: 350px;
+            top: 5%;
+            left: 5%;
+        }
+        .circle-2 {
+            width: 450px;
+            height: 450px;
+            bottom: 5%;
+            right: 5%;
+            background: linear-gradient(45deg, #ec4899, #8b5cf6);
+        }
+        .register-container {
+            z-index: 1;
+            width: 100%;
+            max-width: 550px;
+            padding: 20px;
+        }
+        .glass-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            padding: 40px;
+            color: #f8fafc;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .brand-logo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+            text-align: center;
+        }
+        .brand-subtitle {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .form-label {
+            font-weight: 500;
+            color: #cbd5e1;
+            font-size: 0.9rem;
+        }
+        .input-group {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .input-group:focus-within {
+            border-color: #8b5cf6;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+        }
+        .input-group-text {
+            background: transparent;
+            border: none;
+            color: #64748b;
+            padding-left: 15px;
+        }
+        .form-control {
+            background: transparent;
+            border: none;
+            color: #f8fafc;
+            padding: 12px 15px;
+            font-size: 0.95rem;
+        }
+        .form-control:focus {
+            background: transparent;
+            box-shadow: none;
+            color: #f8fafc;
+        }
+        .form-control::placeholder {
+            color: #475569;
+        }
+        .btn-submit {
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            padding: 12px;
+            width: 100%;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+            background: linear-gradient(90deg, #2563eb 0%, #7c3aed 100%);
+        }
+        a {
+            color: #60a5fa;
+            text-decoration: none;
+            transition: color 0.2s;
+            font-weight: 500;
+        }
+        a:hover {
+            color: #93c5fd;
+            text-decoration: underline;
+        }
+        .text-danger {
+            font-size: 0.85rem;
+            color: #fca5a5 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="circle circle-1"></div>
+    <div class="circle circle-2"></div>
+
+    <div class="register-container">
+        <div class="glass-card">
+            <h1 class="brand-logo"><i class="fa-solid fa-users-gear me-2"></i>EMS PORTAL</h1>
+            <p class="brand-subtitle">Create your employee portal account</p>
+
+            <form asp-action="Register" method="post" id="registerForm">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="FirstName" class="form-label">First Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                            <input asp-for="FirstName" class="form-control" placeholder="John" required id="firstNameInput" />
+                        </div>
+                        <span asp-validation-for="FirstName" class="text-danger mt-1 d-block"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="LastName" class="form-label">Last Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
+                            <input asp-for="LastName" class="form-control" placeholder="Doe" required id="lastNameInput" />
+                        </div>
+                        <span asp-validation-for="LastName" class="text-danger mt-1 d-block"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Email" class="form-label">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-envelope"></i></span>
+                            <input asp-for="Email" class="form-control" placeholder="john.doe@company.com" required id="emailInput" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger mt-1 d-block"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Phone" class="form-label">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-phone"></i></span>
+                            <input asp-for="Phone" class="form-control" placeholder="1234567890" required id="phoneInput" />
+                        </div>
+                        <span asp-validation-for="Phone" class="text-danger mt-1 d-block"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
+                            <input asp-for="Password" type="password" class="form-control" placeholder="••••••••" required id="passwordInput" />
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger mt-1 d-block"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label">Confirm Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fa-solid fa-circle-check"></i></span>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••••" required id="confirmPasswordInput" />
+                        </div>
+                        <span asp-validation-for="ConfirmPassword" class="text-danger mt-1 d-block"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-submit text-white mb-3" id="registerSubmitBtn">Register Account</button>
+
+                <div class="text-center" style="font-size: 0.85rem; color: #94a3b8;">
+                    Already have an account? <a asp-action="Login" id="loginLink">Sign In here</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+</body>
+</html>

@@ -1,0 +1,303 @@
+@model EmployeeManagement.Models.EmployeeDashboardViewModel
+@{
+    ViewData["Title"] = "My Dashboard";
+}
+
+<!-- Welcome Section -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card card-premium shadow-sm border-0 h-100 p-3" style="border-radius: 16px; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white;">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <span class="badge bg-primary px-3 py-1.5 rounded-pill mb-3" style="font-size: 0.8rem;">Employee Portal</span>
+                    <h2 class="fw-bold mb-2">Hello, @Model.Employee.FirstName!</h2>
+                    <p class="text-slate-300" style="color: #cbd5e1; font-size: 0.95rem;">
+                        Welcome to your internal workspace. Track your daily attendance, request leaf approvals, and access monthly payroll records.
+                    </p>
+                </div>
+                <div class="row g-3 pt-3 border-top border-secondary border-opacity-30">
+                    <div class="col-6 col-sm-3">
+                        <div class="text-muted small" style="color: #94a3b8 !important;">Designation</div>
+                        <div class="fw-semibold">@Model.Employee.Designation</div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="text-muted small" style="color: #94a3b8 !important;">Department</div>
+                        <div class="fw-semibold">@Model.Employee.Department?.Name</div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="text-muted small" style="color: #94a3b8 !important;">Employee ID</div>
+                        <div class="fw-semibold">EMS-@Model.Employee.Id.ToString("D4")</div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="text-muted small" style="color: #94a3b8 !important;">Hire Date</div>
+                        <div class="fw-semibold">@Model.Employee.HireDate.ToString("yyyy-MM-dd")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Action Card -->
+    <div class="col-lg-4">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-body p-4 d-flex flex-column justify-content-between text-center">
+                <div>
+                    <h5 class="fw-bold text-slate-700 mb-3">Daily Attendance</h5>
+                    <div class="my-4">
+                        @if (Model.TodayAttendance == null)
+                        {
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2 rounded-pill fs-6">
+                                <i class="fa-solid fa-clock-rotate-left me-2"></i>Not Checked In
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fs-6">
+                                <i class="fa-solid fa-circle-check me-2"></i>Checked In Today
+                            </span>
+                        }
+                    </div>
+                    
+                    <div class="text-start bg-light rounded-3 p-3 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">Check-In:</span>
+                            <span class="fw-medium small">@(Model.TodayAttendance?.CheckIn?.ToString("hh:mm tt") ?? "--:--")</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted small">Check-Out:</span>
+                            <span class="fw-medium small">@(Model.TodayAttendance?.CheckOut?.ToString("hh:mm tt") ?? "--:--")</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    @if (Model.TodayAttendance == null)
+                    {
+                        <button class="btn btn-primary py-2.5 fw-semibold border-0" style="border-radius: 12px; background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="checkInBtn">
+                            <i class="fa-solid fa-sign-in-alt me-2"></i>Check In
+                        </button>
+                    }
+                    else if (Model.TodayAttendance.CheckOut == null)
+                    {
+                        <button class="btn btn-warning py-2.5 fw-semibold text-white border-0" style="border-radius: 12px; background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);" id="checkOutBtn">
+                            <i class="fa-solid fa-sign-out-alt me-2"></i>Check Out
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-secondary py-2.5 fw-semibold" style="border-radius: 12px;" disabled>
+                            <i class="fa-solid fa-circle-check me-2"></i>Shift Completed
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leave Balance Section -->
+<h5 class="fw-bold text-slate-700 mb-3">Leave Balance (@DateTime.Today.Year)</h5>
+<div class="row g-4 mb-4">
+    @foreach (var balance in Model.LeaveBalances)
+    {
+        var percent = balance.Limit > 0 ? (double)balance.Used / balance.Limit * 100 : 0;
+        var barColor = balance.Type == "Sick" ? "bg-info" : (balance.Type == "Casual" ? "bg-warning" : "bg-danger");
+        
+        <div class="col-md-4">
+            <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold fs-5">@balance.Type Leave</span>
+                        <span class="badge rounded-pill bg-light text-dark border">@balance.Remaining left</span>
+                    </div>
+                    <div class="progress mb-2" style="height: 8px; border-radius: 4px;">
+                        <div class="progress-bar @barColor" role="progressbar" style="width: @percent%" aria-valuenow="@balance.Used" aria-valuemin="0" aria-valuemax="@balance.Limit"></div>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted" style="font-size: 0.85rem;">
+                        <span>Used: @balance.Used</span>
+                        <span>Total Limit: @balance.Limit</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Leave History Table -->
+    <div class="col-lg-6">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-slate-700">My Leave History</h5>
+                <a href="/Leave/Balances" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="applyLeaveBtn">Apply Leave</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                            <tr>
+                                <th class="ps-4">Type</th>
+                                <th>Dates</th>
+                                <th>Reason</th>
+                                <th class="pe-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.MyRecentLeaves.Any())
+                            {
+                                foreach (var leave in Model.MyRecentLeaves)
+                                {
+                                    <tr>
+                                        <td class="ps-4">
+                                            <span class="badge rounded-pill bg-info bg-opacity-10 text-info">@leave.Type</span>
+                                        </td>
+                                        <td>
+                                            <div class="small fw-semibold">@leave.StartDate.ToString("yyyy-MM-dd")</div>
+                                            <div class="small text-muted">@(((leave.EndDate.Date - leave.StartDate.Date).Days + 1)) days</div>
+                                        </td>
+                                        <td style="max-width: 150px;" class="text-truncate text-muted">@leave.Reason</td>
+                                        <td class="pe-4">
+                                            @if (leave.Status == "Pending")
+                                            {
+                                                <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning">Pending</span>
+                                            }
+                                            else if (leave.Status == "Approved")
+                                            {
+                                                <span class="badge rounded-pill bg-success bg-opacity-15 text-success">Approved</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger">Rejected</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No leave requests logged.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payroll History Table -->
+    <div class="col-lg-6">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="mb-0 fw-bold text-slate-700">My Payslips</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                            <tr>
+                                <th class="ps-4">Period</th>
+                                <th>Net Salary</th>
+                                <th>Status</th>
+                                <th class="pe-4 text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.MyRecentPayrolls.Any())
+                            {
+                                foreach (var payroll in Model.MyRecentPayrolls)
+                                {
+                                    <tr>
+                                        <td class="ps-4">
+                                            <div class="fw-semibold">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(payroll.Month) @payroll.Year</div>
+                                            <div class="small text-muted">EMS-PAY-@payroll.Id.ToString("D4")</div>
+                                        </td>
+                                        <td class="fw-semibold text-primary">$@payroll.NetSalary.ToString("N2")</td>
+                                        <td>
+                                            @if (payroll.Status == "Paid")
+                                            {
+                                                <span class="badge rounded-pill bg-success bg-opacity-15 text-success">Paid</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning">Pending</span>
+                                            }
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            <a href="/Payroll/DownloadPayslip/@payroll.Id" class="btn btn-sm btn-outline-primary px-3 rounded-pill" id="downloadPayslipBtn-@payroll.Id">
+                                                <i class="fa-solid fa-download me-1"></i> PDF
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-muted">No payslip records released yet.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Check In Trigger
+            $('#checkInBtn').click(function () {
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Checking in...');
+
+                $.ajax({
+                    url: '/Attendance/CheckIn',
+                    type: 'POST',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        toastr.success(res.message || "Successfully checked in!");
+                        setTimeout(function () {
+                            location.reload();
+                        }, 1000);
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-sign-in-alt me-2"></i>Check In');
+                        var msg = xhr.responseJSON ? xhr.responseJSON.message : "Error checking in.";
+                        toastr.error(msg);
+                    }
+                });
+            });
+
+            // Check Out Trigger
+            $('#checkOutBtn').click(function () {
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Checking out...');
+
+                $.ajax({
+                    url: '/Attendance/CheckOut',
+                    type: 'POST',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        toastr.success(res.message || "Successfully checked out!");
+                        setTimeout(function () {
+                            location.reload();
+                        }, 1000);
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-sign-out-alt me-2"></i>Check Out');
+                        var msg = xhr.responseJSON ? xhr.responseJSON.message : "Error checking out.";
+                        toastr.error(msg);
+                    }
+                });
+            });
+        });
+    </script>
+}

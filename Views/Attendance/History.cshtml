@@ -1,0 +1,170 @@
+@model IEnumerable<EmployeeManagement.Models.Attendance>
+@{
+    var emp = ViewBag.Employee as Employee;
+    ViewData["Title"] = $"{emp?.FullName} - Attendance History";
+    var selectedMonth = (int)ViewBag.SelectedMonth;
+    var selectedYear = (int)ViewBag.SelectedYear;
+}
+
+<div class="mb-4">
+    @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+    {
+        <a href="/Employee/Profile/@emp?.Id" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backToProfileBtn">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Profile
+        </a>
+    }
+    else
+    {
+        <a href="/Dashboard/Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backToDashBtn">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    }
+</div>
+
+<div class="card card-premium shadow-sm border-0 mb-4" style="border-radius: 16px;">
+    <div class="card-body p-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div class="d-flex align-items-center">
+                <div class="avatar-placeholder rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold me-3" style="width: 50px; height: 50px; font-size: 1.25rem;">
+                    @emp?.FirstName[0]@emp?.LastName[0]
+                </div>
+                <div>
+                    <h4 class="fw-bold text-slate-800 mb-0">@emp?.FullName</h4>
+                    <span class="text-muted small">@emp?.Designation &bull; @emp?.Department?.Name</span>
+                </div>
+            </div>
+
+            <!-- Month/Year Filter form -->
+            <form asp-action="History" method="get" class="d-flex gap-2 align-items-center" id="historyFilterForm">
+                @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+                {
+                    <input type="hidden" name="employeeId" value="@emp?.Id" />
+                }
+                
+                <select name="month" class="form-select rounded-pill px-3" style="width: 140px;" id="monthSelect">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        var isSel = m == selectedMonth ? "selected" : null;
+                        if (isSel != null)
+                        {
+                            <option value="@m" selected>@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                        }
+                        else
+                        {
+                            <option value="@m">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(m)</option>
+                        }
+                    }
+                </select>
+
+                <select name="year" class="form-select rounded-pill px-3" style="width: 100px;" id="yearSelect">
+                    @for (int y = DateTime.Today.Year - 3; y <= DateTime.Today.Year + 1; y++)
+                    {
+                        var isSel = y == selectedYear ? "selected" : null;
+                        if (isSel != null)
+                        {
+                            <option value="@y" selected>@y</option>
+                        }
+                        else
+                        {
+                            <option value="@y">@y</option>
+                        }
+                    }
+                </select>
+
+                <button type="submit" class="btn btn-primary rounded-pill px-3 border-0" style="background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="filterHistoryBtn">Filter</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Logs list -->
+<div class="card card-premium shadow-sm border-0" style="border-radius: 16px;">
+    <div class="card-header bg-white border-0 pt-4 px-4">
+        <h5 class="fw-bold text-slate-700 mb-0">Logs for @System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(selectedMonth) @selectedYear</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="historyTable">
+                <thead class="table-light text-uppercase fs-7" style="color: #64748b; font-size: 0.8rem;">
+                    <tr>
+                        <th class="ps-4">Date</th>
+                        <th>Day</th>
+                        <th>Check-In</th>
+                        <th>Check-Out</th>
+                        <th>Work Hours</th>
+                        <th class="pe-4">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var log in Model)
+                        {
+                            var hoursStr = "--:--";
+                            if (log.CheckIn.HasValue && log.CheckOut.HasValue)
+                            {
+                                var diff = log.CheckOut.Value - log.CheckIn.Value;
+                                hoursStr = $"{diff.Hours:D2}h {diff.Minutes:D2}m";
+                            }
+                            
+                            <tr>
+                                <td class="ps-4 fw-semibold text-slate-700">@log.Date.ToString("yyyy-MM-dd")</td>
+                                <td class="text-muted">@log.Date.ToString("dddd")</td>
+                                <td>@(log.CheckIn?.ToString("hh:mm tt") ?? "--:--")</td>
+                                <td>@(log.CheckOut?.ToString("hh:mm tt") ?? "--:--")</td>
+                                <td class="fw-medium text-slate-600">@hoursStr</td>
+                                <td class="pe-4">
+                                    @if (log.Status == "Present")
+                                    {
+                                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">Present</span>
+                                    }
+                                    else if (log.Status == "Absent")
+                                    {
+                                        <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger">Absent</span>
+                                    }
+                                    else if (log.Status == "HalfDay")
+                                    {
+                                        <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning">HalfDay</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-info bg-opacity-10 text-info">Leave</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">No attendance logs registered for this month.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#historyTable').DataTable({
+                "pageLength": 31,
+                "ordering": false,
+                "info": false,
+                "lengthChange": false,
+                "searching": false,
+                "language": {
+                    "paginate": {
+                        "previous": "<",
+                        "next": ">"
+                    }
+                },
+                "drawCallback": function() {
+                    $('.dataTables_paginate .paginate_button').addClass('btn btn-sm btn-light mx-1');
+                }
+            });
+        });
+    </script>
+}

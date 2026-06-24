@@ -1,0 +1,294 @@
+@model EmployeeManagement.Models.Employee
+@{
+    ViewData["Title"] = $"{Model.FullName} Profile";
+}
+
+<div class="mb-4">
+    @if (User.IsInRole("Admin") || User.IsInRole("HR"))
+    {
+        <a href="/Employee/Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backToEmployeesBtn">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Directory
+        </a>
+    }
+    else
+    {
+        <a href="/Dashboard/Index" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="backToDashboardBtn">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+        </a>
+    }
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Summary Card -->
+    <div class="col-lg-4">
+        <div class="card card-premium shadow-sm border-0 text-center p-4" style="border-radius: 16px;">
+            <div class="position-relative d-inline-block mx-auto mb-3">
+                @if (!string.IsNullOrEmpty(Model.ProfilePic))
+                {
+                    <img src="/uploads/@Model.ProfilePic" class="rounded-circle border border-4 border-light shadow-sm" style="width: 130px; height: 130px; object-fit: cover;" alt="Profile Picture" />
+                }
+                else
+                {
+                    <div class="avatar-placeholder rounded-circle bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center fw-bold shadow-sm mx-auto border border-4 border-light" style="width: 130px; height: 130px; font-size: 3rem;">
+                        @Model.FirstName[0]@Model.LastName[0]
+                    </div>
+                }
+                <span class="position-absolute bottom-0 end-0 p-2.5 bg-success border border-3 border-white rounded-circle" title="Active Account"></span>
+            </div>
+            
+            <h4 class="fw-bold text-slate-800 mb-1">@Model.FullName</h4>
+            <p class="text-muted mb-2">@Model.Designation</p>
+            <span class="badge bg-light text-dark border px-3 py-1.5 rounded-pill mb-4">
+                <i class="fa-solid fa-sitemap me-1 text-muted"></i>@Model.Department?.Name
+            </span>
+
+            <div class="bg-light rounded-3 p-3 text-start">
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Employee ID:</span>
+                    <span class="fw-bold text-slate-700 small">EMS-@Model.Id.ToString("D4")</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted small">Status:</span>
+                    <span class="badge bg-success bg-opacity-10 text-success small">Active</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted small">Basic Salary:</span>
+                    <span class="fw-bold text-slate-700 small">$@Model.Salary.ToString("N2") / yr</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Tabs Detailed Info -->
+    <div class="col-lg-8">
+        <div class="card card-premium shadow-sm border-0 h-100" style="border-radius: 16px;">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <ul class="nav nav-pills card-header-pills gap-2" id="profileTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active rounded-pill px-4 fw-semibold" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab" aria-controls="details" aria-selected="true">
+                            Personal Details
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4 fw-semibold" id="attendance-tab" data-bs-toggle="tab" data-bs-target="#attendance" type="button" role="tab" aria-controls="attendance" aria-selected="false">
+                            Attendance Logs
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4 fw-semibold" id="leaves-tab" data-bs-toggle="tab" data-bs-target="#leaves" type="button" role="tab" aria-controls="leaves" aria-selected="false">
+                            Leave History
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill px-4 fw-semibold" id="payroll-tab" data-bs-toggle="tab" data-bs-target="#payroll" type="button" role="tab" aria-controls="payroll" aria-selected="false">
+                            Payslips
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card-body p-4">
+                <div class="tab-content" id="profileTabContent">
+                    <!-- Tab 1: Personal Details -->
+                    <div class="tab-pane fade show active" id="details" role="tabpanel" aria-labelledby="details-tab">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">First Name</label>
+                                <span class="fw-semibold text-slate-700">@Model.FirstName</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">Last Name</label>
+                                <span class="fw-semibold text-slate-700">@Model.LastName</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">Email Address</label>
+                                <span class="fw-semibold text-slate-700">@Model.Email</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">Phone Number</label>
+                                <span class="fw-semibold text-slate-700">@Model.Phone</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">Date of Birth</label>
+                                <span class="fw-semibold text-slate-700">@Model.DOB.ToString("yyyy-MM-dd")</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">Date of Joining</label>
+                                <span class="fw-semibold text-slate-700">@Model.HireDate.ToString("yyyy-MM-dd")</span>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-muted small d-block">Street Address</label>
+                                <span class="fw-semibold text-slate-700">@Model.Address</span>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="text-muted small d-block">City</label>
+                                <span class="fw-semibold text-slate-700">@Model.City</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Attendance Logs -->
+                    <div class="tab-pane fade" id="attendance" role="tabpanel" aria-labelledby="attendance-tab">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light text-uppercase fs-8" style="font-size: 0.75rem; color: #64748b;">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Check-In</th>
+                                        <th>Check-Out</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.Attendances.Any())
+                                    {
+                                        foreach (var att in Model.Attendances.OrderByDescending(a => a.Date).Take(15))
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@att.Date.ToString("yyyy-MM-dd")</td>
+                                                <td>@(att.CheckIn?.ToString("hh:mm tt") ?? "--:--")</td>
+                                                <td>@(att.CheckOut?.ToString("hh:mm tt") ?? "--:--")</td>
+                                                <td>
+                                                    @if (att.Status == "Present")
+                                                    {
+                                                        <span class="badge rounded-pill bg-success bg-opacity-10 text-success">Present</span>
+                                                    }
+                                                    else if (att.Status == "Absent")
+                                                    {
+                                                        <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger">Absent</span>
+                                                    }
+                                                    else if (att.Status == "HalfDay")
+                                                    {
+                                                        <span class="badge rounded-pill bg-warning bg-opacity-10 text-warning">HalfDay</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge rounded-pill bg-info bg-opacity-10 text-info">Leave</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="4" class="text-center py-4 text-muted">No attendance logs on file.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Leave History -->
+                    <div class="tab-pane fade" id="leaves" role="tabpanel" aria-labelledby="leaves-tab">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light text-uppercase fs-8" style="font-size: 0.75rem; color: #64748b;">
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Start Date</th>
+                                        <th>End Date</th>
+                                        <th>Days</th>
+                                        <th>Reason</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.LeaveRequests.Any())
+                                    {
+                                        foreach (var leave in Model.LeaveRequests.OrderByDescending(l => l.StartDate))
+                                        {
+                                            <tr>
+                                                <td><span class="badge rounded-pill bg-info bg-opacity-10 text-info">@leave.Type</span></td>
+                                                <td>@leave.StartDate.ToString("yyyy-MM-dd")</td>
+                                                <td>@leave.EndDate.ToString("yyyy-MM-dd")</td>
+                                                <td class="fw-semibold">@(((leave.EndDate.Date - leave.StartDate.Date).Days + 1))</td>
+                                                <td style="max-width: 150px;" class="text-truncate">@leave.Reason</td>
+                                                <td>
+                                                    @if (leave.Status == "Pending")
+                                                    {
+                                                        <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning">Pending</span>
+                                                    }
+                                                    else if (leave.Status == "Approved")
+                                                    {
+                                                        <span class="badge rounded-pill bg-success bg-opacity-15 text-success">Approved</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge rounded-pill bg-danger bg-opacity-15 text-danger">Rejected</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="text-center py-4 text-muted">No leave requests found.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Payroll Records -->
+                    <div class="tab-pane fade" id="payroll" role="tabpanel" aria-labelledby="payroll-tab">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light text-uppercase fs-8" style="font-size: 0.75rem; color: #64748b;">
+                                    <tr>
+                                        <th>Period</th>
+                                        <th>Basic Salary</th>
+                                        <th>Allowances</th>
+                                        <th>Deductions</th>
+                                        <th>Net Salary</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.Payrolls.Any())
+                                    {
+                                        foreach (var pay in Model.Payrolls.OrderByDescending(p => p.Year).ThenByDescending(p => p.Month))
+                                        {
+                                            <tr>
+                                                <td class="fw-semibold">@System.Globalization.DateTimeFormatInfo.CurrentInfo.GetMonthName(pay.Month) @pay.Year</td>
+                                                <td>$@pay.BasicSalary.ToString("N2")</td>
+                                                <td>$@pay.Allowances.ToString("N2")</td>
+                                                <td>$@pay.Deductions.ToString("N2")</td>
+                                                <td class="fw-bold text-primary">$@pay.NetSalary.ToString("N2")</td>
+                                                <td>
+                                                    @if (pay.Status == "Paid")
+                                                    {
+                                                        <span class="badge rounded-pill bg-success bg-opacity-15 text-success">Paid</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge rounded-pill bg-warning bg-opacity-15 text-warning">Pending</span>
+                                                    }
+                                                </td>
+                                                <td class="text-end">
+                                                    <a href="/Payroll/DownloadPayslip/@pay.Id" class="btn btn-sm btn-outline-primary px-3 rounded-pill" id="downloadPayslipTabBtn-@pay.Id">
+                                                        <i class="fa-solid fa-download me-1"></i> PDF
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4 text-muted">No payslip records released yet.</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,133 @@
+@model EmployeeManagement.Models.Attendance
+@{
+    ViewData["Title"] = "Daily Attendance Check-In";
+}
+
+<div class="row justify-content-center py-4">
+    <div class="col-md-6">
+        <div class="card card-premium shadow-sm border-0" style="border-radius: 20px;">
+            <div class="card-body p-5 text-center">
+                <span class="badge bg-primary px-3 py-1.5 rounded-pill mb-3" style="font-size: 0.85rem;">Clocking Station</span>
+                <h3 class="fw-bold text-slate-800 mb-4">Daily Attendance Punch</h3>
+                
+                <!-- Digital Clock Visual -->
+                <div class="bg-dark rounded-4 p-4 text-white mb-4 shadow-sm" style="background: #1e293b !important; border: 1px solid rgba(255,255,255,0.05);">
+                    <div id="digitalClock" class="fw-bold mb-1" style="font-size: 2.5rem; letter-spacing: 0.05em; font-family: monospace;">00:00:00 AM</div>
+                    <div id="currentDate" class="text-muted small text-uppercase" style="letter-spacing: 0.1em; color: #94a3b8 !important;">Sunday, June 21, 2026</div>
+                </div>
+
+                <div class="mb-4">
+                    @if (Model == null)
+                    {
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary px-3 py-2 rounded-pill fs-6">
+                            <i class="fa-solid fa-clock-rotate-left me-2"></i>Not Logged In Today
+                        </span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill fs-6">
+                            <i class="fa-solid fa-circle-check me-2"></i>Status: @Model.Status
+                        </span>
+                    }
+                </div>
+
+                <div class="bg-light rounded-3 p-3 mb-4 text-start">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Shift Check-In:</span>
+                        <span class="fw-semibold small">@(Model?.CheckIn?.ToString("hh:mm tt") ?? "--:--")</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">Shift Check-Out:</span>
+                        <span class="fw-semibold small">@(Model?.CheckOut?.ToString("hh:mm tt") ?? "--:--")</span>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    @if (Model == null)
+                    {
+                        <button class="btn btn-primary py-3 fw-bold border-0 fs-6" style="border-radius: 12px; background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);" id="punchInBtn">
+                            <i class="fa-solid fa-sign-in-alt me-2"></i>Check In Today
+                        </button>
+                    }
+                    else if (Model.CheckOut == null)
+                    {
+                        <button class="btn btn-warning py-3 fw-bold text-white border-0 fs-6" style="border-radius: 12px; background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);" id="punchOutBtn">
+                            <i class="fa-solid fa-sign-out-alt me-2"></i>Check Out Now
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-secondary py-3 fw-semibold border-0 fs-6" style="border-radius: 12px;" disabled>
+                            <i class="fa-solid fa-circle-check me-2"></i>Duty Complete
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            // Live clock runner
+            function updateClock() {
+                var now = new Date();
+                var time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+                var options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                var date = now.toLocaleDateString([], options);
+                
+                $('#digitalClock').text(time);
+                $('#currentDate').text(date);
+            }
+            setInterval(updateClock, 1000);
+            updateClock();
+
+            // Punch In Trigger
+            $('#punchInBtn').click(function () {
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Puncing in...');
+
+                $.ajax({
+                    url: '/Attendance/CheckIn',
+                    type: 'POST',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        toastr.success(res.message || "Checked in successfully!");
+                        setTimeout(function () { location.reload(); }, 1000);
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-sign-in-alt me-2"></i>Check In Today');
+                        var msg = xhr.responseJSON ? xhr.responseJSON.message : "Error clocking in.";
+                        toastr.error(msg);
+                    }
+                });
+            });
+
+            // Punch Out Trigger
+            $('#punchOutBtn').click(function () {
+                var btn = $(this);
+                btn.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin me-2"></i>Clocking out...');
+
+                $.ajax({
+                    url: '/Attendance/CheckOut',
+                    type: 'POST',
+                    headers: {
+                        "RequestVerificationToken": $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (res) {
+                        toastr.success(res.message || "Checked out successfully!");
+                        setTimeout(function () { location.reload(); }, 1000);
+                    },
+                    error: function (xhr) {
+                        btn.prop('disabled', false).html('<i class="fa-solid fa-sign-out-alt me-2"></i>Check Out Now');
+                        var msg = xhr.responseJSON ? xhr.responseJSON.message : "Error clocking out.";
+                        toastr.error(msg);
+                    }
+                });
+            });
+        });
+    </script>
+}
