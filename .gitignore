@@ -1,0 +1,26 @@
+# Build results
+bin/
+obj/
+out/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Secrets
+appsettings.Development.json
+appsettings.Production.json
+secrets.json
+
+# Database
+*.db
+*.db-journal
+
+# Publish
+publish/
+wwwroot/lib/
+
+# Logs
+*.log
